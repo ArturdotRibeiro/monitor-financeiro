@@ -1,3 +1,5 @@
+version: '3.8'
+
 services:
   db:
     image: mysql:8.0
@@ -7,14 +9,9 @@ services:
       MYSQL_ROOT_PASSWORD: rootpassword
       MYSQL_DATABASE: financeiro_db
     ports:
-      - "3307:3306"
+      - "3306:3306"
     volumes:
       - ./database/init.sql:/docker-entrypoint-initdb.d/init.sql
-    healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-prootpassword"]
-      interval: 5s
-      timeout: 10s
-      retries: 10
 
   api:
     build: ./backend
@@ -27,5 +24,17 @@ services:
       - DB_PASS=rootpassword
       - DB_NAME=financeiro_db
     depends_on:
-      db:
-        condition: service_healthy
+      - db
+
+  analysis:
+    build: ./analysis
+    container_name: financeiro-analysis
+    ports:
+      - "8501:8501"  # <--- ADICIONE ESTA LINHA
+    environment:
+      - DB_HOST=db
+      - DB_USER=root
+      - DB_PASS=rootpassword
+      - DB_NAME=financeiro_db
+    depends_on:
+      - db
